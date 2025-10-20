@@ -1,0 +1,895 @@
+openapi: 3.0.3
+info:
+  title: Site Instruction Form API
+  version: 1.0.0
+  description: |
+    API for creating, managing, and distributing site dependency instructions.
+    
+    ## Features
+    - Site ID lookup from CSV-imported data
+    - Form submission with image uploads
+    - PDF generation
+    - Email distribution with retry logic
+    - Admin dashboard for instruction management
+    
+  contact:
+    name: API Support
+    email: api@company.com
+
+servers:
+  - url: http://localhost:3000/api
+    description: Local development
+  - url: https://api.staging.company.com
+    description: Staging environment
+  - url: https://api.company.com
+    description: Production environment
+
+tags:
+  - name: Lookup
+    description: Site information lookup operations
+  - name: Instructions
+    description: Instruction creation and management
+  - name: Upload
+    description: Image upload operations
+  - name: Admin
+    description: Administrative operations
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ===================================================================
+  # LOOKUP ENDPOINTS
+  # ===================================================================
+  
+  /lookup/sites/{siteId}:
+    get:
+      tags: [Lookup]
+      summary: Lookup site by ID
+      description: Retrieve site details from the CSV-imported lookup table
+      operationId: lookupSite
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "SITE-001"
+      responses:
+        '200':
+          description: Site found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteDetails'
+        '404':
+          description: Site not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /lookup/sites:
+    get:
+      tags: [Lookup]
+      summary: Search sites
+      description: Search for sites by region or name
+      operationId: searchSites
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+            example: "Northwest"
+        - name: search
+          in: query
+          schema:
+            type: string
+            example: "Tower"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SiteDetails'
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+  
+  # ===================================================================
+  # INSTRUCTION ENDPOINTS
+  # ===================================================================
+  
+  /instructions:
+    post:
+      tags: [Instructions]
+      summary: Submit new instruction
+      description: Create a new site instruction with form data and image references
+      operationId: createInstruction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructionCreateRequest'
+      responses:
+        '201':
+          description: Instruction created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructionResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    get:
+      tags: [Instructions]
+      summary: List instructions
+      description: Retrieve list of instructions with filtering and pagination
+      operationId: listInstructions
+      parameters:
+        - name: siteId
+          in: query
+          schema:
+            type: string
+        - name: submittedBy
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, GENERATING, COMPLETED, FAILED]
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of instructions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InstructionListItem'
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+  
+  /instructions/{id}:
+    get:
+      tags: [Instructions]
+      summary: Get instruction by ID
+      description: Retrieve detailed instruction information including PDF URL and email status
+      operationId: getInstruction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Instruction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructionDetail'
+        '404':
+          description: Instruction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    delete:
+      tags: [Instructions, Admin]
+      summary: Delete instruction
+      description: Delete an instruction and associated data (admin only)
+      operationId: deleteInstruction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Instruction deleted successfully
+        '404':
+          description: Instruction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /instructions/{id}/pdf:
+    get:
+      tags: [Instructions]
+      summary: Download instruction PDF
+      description: Download the generated PDF for an instruction
+      operationId: downloadPdf
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '302':
+          description: Redirect to S3 presigned URL
+        '404':
+          description: PDF not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '425':
+          description: PDF generation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /instructions/{id}/resend:
+    post:
+      tags: [Instructions, Admin]
+      summary: Resend instruction email
+      description: Retry sending email for an instruction (admin only)
+      operationId: resendEmail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipients:
+                  type: array
+                  items:
+                    type: string
+                    format: email
+      responses:
+        '200':
+          description: Email resend initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  emailJobIds:
+                    type: array
+                    items:
+                      type: string
+        '404':
+          description: Instruction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  # ===================================================================
+  # UPLOAD ENDPOINTS
+  # ===================================================================
+  
+  /upload/presigned-url:
+    post:
+      tags: [Upload]
+      summary: Get presigned URL for image upload
+      description: Request a presigned S3 URL for direct browser upload
+      operationId: getPresignedUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fileName
+                - fileSize
+                - mimeType
+              properties:
+                fileName:
+                  type: string
+                  example: "site-photo.jpg"
+                fileSize:
+                  type: integer
+                  description: File size in bytes
+                  maximum: 5242880
+                  example: 2048576
+                mimeType:
+                  type: string
+                  enum: [image/jpeg, image/png]
+                  example: "image/jpeg"
+      responses:
+        '200':
+          description: Presigned URL generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploadUrl:
+                    type: string
+                    description: Presigned URL for PUT request
+                    example: "https://s3.amazonaws.com/bucket/uploads/uuid.jpg?signature=..."
+                  s3Key:
+                    type: string
+                    description: S3 object key for later reference
+                    example: "uploads/2025/10/uuid.jpg"
+                  expiresIn:
+                    type: integer
+                    description: URL expiration in seconds
+                    example: 300
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  
+  # ===================================================================
+  # ADMIN ENDPOINTS
+  # ===================================================================
+  
+  /admin/csv/refresh:
+    post:
+      tags: [Admin]
+      summary: Refresh CSV lookup data
+      description: Trigger manual CSV import (admin only)
+      operationId: refreshCsvData
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csvUrl:
+                  type: string
+                  description: URL to CSV file (optional, uses default if not provided)
+      responses:
+        '202':
+          description: CSV import job started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  batchId:
+                    type: string
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /admin/csv/import-status/{batchId}:
+    get:
+      tags: [Admin]
+      summary: Get CSV import status
+      description: Check status of CSV import job
+      operationId: getCsvImportStatus
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Import status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportStatus'
+  
+  /admin/emails/failed:
+    get:
+      tags: [Admin]
+      summary: Get failed emails
+      description: List all failed email deliveries for manual intervention
+      operationId: getFailedEmails
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Failed emails list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EmailDeliveryStatus'
+                  total:
+                    type: integer
+  
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Get dashboard statistics
+      description: Retrieve aggregate stats for admin dashboard
+      operationId: getAdminStats
+      responses:
+        '200':
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStats'
+
+# ===================================================================
+# COMPONENT SCHEMAS
+# ===================================================================
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authenticated requests
+
+  schemas:
+    # ===================================================================
+    # SITE SCHEMAS
+    # ===================================================================
+    
+    SiteDetails:
+      type: object
+      required:
+        - id
+        - siteId
+        - siteName
+        - location
+        - region
+      properties:
+        id:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          example: "SITE-001"
+        siteName:
+          type: string
+          example: "Downtown Tower A"
+        location:
+          type: string
+          example: "123 Main St, Portland, OR 97201"
+        region:
+          type: string
+          example: "Northwest"
+        siteType:
+          type: string
+          example: "Tower"
+        primaryContact:
+          type: string
+          example: "John Doe"
+        contactEmail:
+          type: string
+          format: email
+          example: "john@company.com"
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    
+    # ===================================================================
+    # INSTRUCTION SCHEMAS
+    # ===================================================================
+    
+    InstructionCreateRequest:
+      type: object
+      required:
+        - siteId
+        - siteName
+        - submittedBy
+        - submitterEmail
+        - recipients
+        - formData
+      properties:
+        siteId:
+          type: string
+          example: "SITE-001"
+        siteName:
+          type: string
+          example: "Downtown Tower A"
+        submittedBy:
+          type: string
+          example: "Jane Smith"
+        submitterEmail:
+          type: string
+          format: email
+          example: "jane@company.com"
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            format: email
+          example: ["recipient1@company.com", "recipient2@company.com"]
+        formData:
+          $ref: '#/components/schemas/FormData'
+        imageKeys:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+          description: S3 keys from presigned URL uploads
+          example: ["uploads/2025/10/uuid1.jpg", "uploads/2025/10/uuid2.jpg"]
+        notes:
+          type: string
+          maxLength: 5000
+          example: "Weather-dependent schedule"
+    
+    FormData:
+      type: object
+      required:
+        - projectInfo
+        - scheduleInfo
+        - technicalInfo
+        - dependencyDetails
+      properties:
+        projectInfo:
+          type: object
+          required:
+            - projectName
+            - projectNumber
+          properties:
+            projectName:
+              type: string
+            projectNumber:
+              type: string
+            contractor:
+              type: string
+        scheduleInfo:
+          type: object
+          required:
+            - startDate
+            - endDate
+          properties:
+            startDate:
+              type: string
+              format: date
+            endDate:
+              type: string
+              format: date
+            expectedDuration:
+              type: string
+        technicalInfo:
+          type: object
+          required:
+            - workType
+          properties:
+            workType:
+              type: string
+            equipmentType:
+              type: string
+            powerRequirements:
+              type: string
+        dependencyDetails:
+          type: object
+          required:
+            - dependencies
+          properties:
+            dependencies:
+              type: array
+              items:
+                type: string
+            criticalPath:
+              type: boolean
+            blockingIssues:
+              type: string
+        additionalNotes:
+          type: string
+    
+    InstructionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+          example: "Instruction created successfully. PDF generation in progress."
+        pdfStatus:
+          type: string
+          enum: [PENDING, GENERATING, COMPLETED, FAILED]
+    
+    InstructionListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+        siteName:
+          type: string
+        submittedBy:
+          type: string
+        pdfStatus:
+          type: string
+          enum: [PENDING, GENERATING, COMPLETED, FAILED]
+        emailStatus:
+          type: string
+          enum: [PENDING, SENT, FAILED, PARTIAL]
+        createdAt:
+          type: string
+          format: date-time
+    
+    InstructionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+        siteName:
+          type: string
+        submittedBy:
+          type: string
+        submitterEmail:
+          type: string
+        recipients:
+          type: array
+          items:
+            type: string
+        formData:
+          $ref: '#/components/schemas/FormData'
+        pdfUrl:
+          type: string
+        pdfStatus:
+          type: string
+        pdfGeneratedAt:
+          type: string
+          format: date-time
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              s3Url:
+                type: string
+              originalName:
+                type: string
+              displayOrder:
+                type: integer
+        emailDeliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailDeliveryStatus'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    
+    # ===================================================================
+    # EMAIL SCHEMAS
+    # ===================================================================
+    
+    EmailDeliveryStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        instructionId:
+          type: string
+          format: uuid
+        recipient:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, SENDING, SENT, DELIVERED, FAILED, BOUNCED]
+        attemptCount:
+          type: integer
+        lastError:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+        nextRetryAt:
+          type: string
+          format: date-time
+    
+    # ===================================================================
+    # ADMIN SCHEMAS
+    # ===================================================================
+    
+    CsvImportStatus:
+      type: object
+      properties:
+        batchId:
+          type: string
+        fileName:
+          type: string
+        status:
+          type: string
+          enum: [IN_PROGRESS, COMPLETED, FAILED, PARTIAL]
+        rowsImported:
+          type: integer
+        rowsFailed:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        errorMessage:
+          type: string
+    
+    AdminStats:
+      type: object
+      properties:
+        totalInstructions:
+          type: integer
+        instructionsToday:
+          type: integer
+        instructionsThisWeek:
+          type: integer
+        pendingPdfs:
+          type: integer
+        failedEmails:
+          type: integer
+        totalSites:
+          type: integer
+        lastCsvImport:
+          type: string
+          format: date-time
+    
+    # ===================================================================
+    # ERROR SCHEMAS
+    # ===================================================================
+    
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          example: "NotFoundError"
+        message:
+          type: string
+          example: "Site with ID 'SITE-999' not found"
+        code:
+          type: string
+          example: "SITE_NOT_FOUND"
+    
+    ValidationError:
+      type: object
+      required:
+        - error
+        - message
+        - validationErrors
+      properties:
+        error:
+          type: string
+          example: "ValidationError"
+        message:
+          type: string
+          example: "Request validation failed"
+        validationErrors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                example: "recipients[0]"
+              message:
+                type: string
+                example: "Invalid email format"
+              code:
+                type: string
+                example: "INVALID_EMAIL"
+

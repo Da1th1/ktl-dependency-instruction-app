@@ -1,0 +1,144 @@
+// Prisma Schema for KTL Dependency Instruction Form
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// CSV Lookup Data Table
+model LookupSite {
+  id               String   @id @default(uuid())
+  siteId           String   @unique @map("site_id")
+  siteName         String   @map("site_name")
+  address          String
+  city             String?
+  state            String?
+  zipCode          String?  @map("zip_code")
+  projectManager   String   @map("project_manager")
+  projectNumber    String?  @map("project_number")
+  contractorName   String?  @map("contractor_name")
+  contactPerson    String?  @map("contact_person")
+  contactPhone     String?  @map("contact_phone")
+  contactEmail     String?  @map("contact_email")
+  additionalData   Json?    @map("additional_data") // Store any extra CSV columns
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([siteId])
+  @@map("lookup_sites")
+}
+
+// Site Instruction Form Submissions
+model Instruction {
+  id                  String             @id @default(uuid())
+  siteId              String             @map("site_id")
+  
+  // Project Information
+  projectName         String             @map("project_name")
+  projectNumber       String             @map("project_number")
+  location            String
+  contractorName      String             @map("contractor_name")
+  contactPerson       String             @map("contact_person")
+  contactPhone        String             @map("contact_phone")
+  contactEmail        String             @map("contact_email")
+  
+  // Dependency Details
+  dependencyType      String             @map("dependency_type")
+  description         String             @db.Text
+  requiredBy          String             @map("required_by")
+  priority            String
+  estimatedDuration   String             @map("estimated_duration")
+  dependencies        String?            @db.Text
+  
+  // Technical Information
+  equipmentRequired   String?            @map("equipment_required") @db.Text
+  materialsRequired   String?            @map("materials_required") @db.Text
+  specialRequirements String?            @map("special_requirements") @db.Text
+  safetyConsiderations String?           @map("safety_considerations") @db.Text
+  qualityStandards    String?            @map("quality_standards") @db.Text
+  
+  // Schedule Information
+  startDate           DateTime           @map("start_date")
+  endDate             DateTime           @map("end_date")
+  criticalPath        Boolean            @default(false) @map("critical_path")
+  bufferDays          String?            @map("buffer_days")
+  milestones          String?            @db.Text
+  
+  // Additional Notes
+  additionalNotes     String?            @map("additional_notes") @db.Text
+  
+  // PDF Information
+  pdfUrl              String?            @map("pdf_url")
+  pdfGeneratedAt      DateTime?          @map("pdf_generated_at")
+  pdfFilename         String?            @map("pdf_filename")
+  
+  // Email Information
+  recipientEmails     String[]           @map("recipient_emails")
+  emailSentAt         DateTime?          @map("email_sent_at")
+  emailStatus         String             @default("pending") @map("email_status") // pending, sent, failed
+  emailRetryCount     Int                @default(0) @map("email_retry_count")
+  
+  // Metadata
+  createdBy           String?            @map("created_by")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  
+  // Relations
+  images              InstructionImage[]
+
+  @@index([siteId])
+  @@index([emailStatus])
+  @@index([createdAt])
+  @@map("instructions")
+}
+
+// Site Photos/Images for Instructions
+model InstructionImage {
+  id             String      @id @default(uuid())
+  instructionId  String      @map("instruction_id")
+  imageUrl       String      @map("image_url")
+  imageKey       String      @map("image_key") // S3 object key
+  filename       String
+  contentType    String      @map("content_type")
+  size           Int         // File size in bytes
+  uploadedAt     DateTime    @default(now()) @map("uploaded_at")
+  
+  // Relations
+  instruction    Instruction @relation(fields: [instructionId], references: [id], onDelete: Cascade)
+
+  @@index([instructionId])
+  @@map("instruction_images")
+}
+
+// CSV Import Log
+model CsvImportLog {
+  id            String   @id @default(uuid())
+  filename      String
+  recordsCount  Int      @map("records_count")
+  status        String   // success, failed
+  errorMessage  String?  @map("error_message") @db.Text
+  importedAt    DateTime @default(now()) @map("imported_at")
+
+  @@map("csv_import_logs")
+}
+
+// Email Job Queue (optional - can use external queue)
+model EmailJob {
+  id              String    @id @default(uuid())
+  instructionId   String    @map("instruction_id")
+  recipientEmails String[]  @map("recipient_emails")
+  status          String    @default("pending") // pending, processing, sent, failed
+  attempts        Int       @default(0)
+  lastAttemptAt   DateTime? @map("last_attempt_at")
+  errorMessage    String?   @map("error_message") @db.Text
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("email_jobs")
+}
+

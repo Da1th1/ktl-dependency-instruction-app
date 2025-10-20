@@ -1,0 +1,24 @@
+# ktl-dependency-instruction-app Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2025-10-19
+
+## Active Technologies
+- TypeScript 5.x, Node.js 20+ (backend), React 18+ (frontend) (001-site-instruction-form)
+
+## Project Structure
+```
+src/
+tests/
+```
+
+## Commands
+npm test && npm run lint
+
+## Code Style
+TypeScript 5.x, Node.js 20+ (backend), React 18+ (frontend): Follow standard conventions
+
+## Recent Changes
+- 001-site-instruction-form: Added TypeScript 5.x, Node.js 20+ (backend), React 18+ (frontend)
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Site Instruction - {{siteId}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 20mm;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 11pt;
+            line-height: 1.4;
+            color: #333;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #2563eb;
+        }
+
+        .header h1 {
+            font-size: 24pt;
+            color: #1e40af;
+            margin-bottom: 5px;
+        }
+
+        .header .site-id {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .header .date {
+            font-size: 10pt;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+
+        .section-header {
+            background-color: #dbeafe;
+            padding: 8px 12px;
+            font-size: 12pt;
+            font-weight: bold;
+            color: #1e40af;
+            border-left: 4px solid #2563eb;
+            margin-bottom: 10px;
+        }
+
+        .field-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .field {
+            margin-bottom: 10px;
+        }
+
+        .field-label {
+            font-size: 9pt;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 3px;
+        }
+
+        .field-value {
+            font-size: 10pt;
+            color: #222;
+            padding: 6px 8px;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 3px;
+        }
+
+        .field-value.empty {
+            color: #999;
+            font-style: italic;
+        }
+
+        .field.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .textarea-field {
+            min-height: 60px;
+            white-space: pre-wrap;
+        }
+
+        .photos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .photo {
+            text-align: center;
+        }
+
+        .photo img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .photo-caption {
+            font-size: 9pt;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 2px solid #e5e7eb;
+            text-align: center;
+            font-size: 9pt;
+            color: #666;
+        }
+
+        .priority-high {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .priority-medium {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+
+        .priority-low {
+            color: #10b981;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>KTL Site Instruction</h1>
+        <div class="site-id">Site ID: {{siteId}}</div>
+        <div class="date">Generated: {{generatedDate}}</div>
+    </div>
+
+    <!-- Project Information -->
+    <div class="section">
+        <div class="section-header">Project Information</div>
+        <div class="field-group">
+            <div class="field">
+                <div class="field-label">Project Name</div>
+                <div class="field-value">{{projectInfo.projectName}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Project Number</div>
+                <div class="field-value">{{projectInfo.projectNumber}}</div>
+            </div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Location</div>
+            <div class="field-value">{{projectInfo.location}}</div>
+        </div>
+        <div class="field-group">
+            <div class="field">
+                <div class="field-label">Contractor Name</div>
+                <div class="field-value">{{projectInfo.contractorName}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Contact Person</div>
+                <div class="field-value">{{projectInfo.contactPerson}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Contact Phone</div>
+                <div class="field-value">{{projectInfo.contactPhone}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Contact Email</div>
+                <div class="field-value">{{projectInfo.contactEmail}}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dependency Details -->
+    <div class="section">
+        <div class="section-header">Dependency Details</div>
+        <div class="field-group">
+            <div class="field">
+                <div class="field-label">Dependency Type</div>
+                <div class="field-value">{{dependencyDetails.dependencyType}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Priority</div>
+                <div class="field-value priority-{{dependencyDetails.priorityClass}}">{{dependencyDetails.priority}}</div>
+            </div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Description</div>
+            <div class="field-value textarea-field">{{dependencyDetails.description}}</div>
+        </div>
+        <div class="field-group">
+            <div class="field">
+                <div class="field-label">Required By</div>
+                <div class="field-value">{{dependencyDetails.requiredBy}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Estimated Duration</div>
+                <div class="field-value">{{dependencyDetails.estimatedDuration}}</div>
+            </div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Dependencies</div>
+            <div class="field-value textarea-field">{{dependencyDetails.dependencies}}</div>
+        </div>
+    </div>
+
+    <!-- Technical Information -->
+    <div class="section">
+        <div class="section-header">Technical Information</div>
+        <div class="field full-width">
+            <div class="field-label">Equipment Required</div>
+            <div class="field-value textarea-field">{{technicalInfo.equipmentRequired}}</div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Materials Required</div>
+            <div class="field-value textarea-field">{{technicalInfo.materialsRequired}}</div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Special Requirements</div>
+            <div class="field-value textarea-field">{{technicalInfo.specialRequirements}}</div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Safety Considerations</div>
+            <div class="field-value textarea-field">{{technicalInfo.safetyConsiderations}}</div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Quality Standards</div>
+            <div class="field-value textarea-field">{{technicalInfo.qualityStandards}}</div>
+        </div>
+    </div>
+
+    <!-- Schedule Information -->
+    <div class="section">
+        <div class="section-header">Schedule Information</div>
+        <div class="field-group">
+            <div class="field">
+                <div class="field-label">Start Date</div>
+                <div class="field-value">{{scheduleInfo.startDate}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">End Date</div>
+                <div class="field-value">{{scheduleInfo.endDate}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Critical Path</div>
+                <div class="field-value">{{scheduleInfo.criticalPath}}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Buffer Days</div>
+                <div class="field-value">{{scheduleInfo.bufferDays}}</div>
+            </div>
+        </div>
+        <div class="field full-width">
+            <div class="field-label">Milestones</div>
+            <div class="field-value textarea-field">{{scheduleInfo.milestones}}</div>
+        </div>
+    </div>
+
+    <!-- Site Photos -->
+    {{#if hasPhotos}}
+    <div class="section">
+        <div class="section-header">Site Photos</div>
+        <div class="photos">
+            {{#each photos}}
+            <div class="photo">
+                <img src="{{this.url}}" alt="Site photo {{this.index}}" />
+                <div class="photo-caption">Photo {{this.index}}</div>
+            </div>
+            {{/each}}
+        </div>
+    </div>
+    {{/if}}
+
+    <!-- Additional Notes -->
+    {{#if additionalNotes}}
+    <div class="section">
+        <div class="section-header">Additional Notes</div>
+        <div class="field full-width">
+            <div class="field-value textarea-field">{{additionalNotes}}</div>
+        </div>
+    </div>
+    {{/if}}
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>This instruction sheet was generated automatically on {{generatedDate}}</p>
+        <p>KTL Construction Management System</p>
+    </div>
+</body>
+</html>
+

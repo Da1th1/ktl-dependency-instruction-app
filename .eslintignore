@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Backend specific
+backend/dist/
+backend/build/
+
+# Environment and config files
+*.config.js
+*.config.ts
+vite.config.ts
+postcss.config.js
+tailwind.config.js
+
+# Generated files
+*.min.js
+*.bundle.js
+
+# Database
+prisma/migrations/
+
+# Test coverage
+.nyc_output/
+
